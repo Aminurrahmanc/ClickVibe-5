@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ClickVibe — Earn Money Online</title>
+  <meta name="description" content="Complete tasks, spin the wheel, scratch cards and earn real money!">
+  <meta name="theme-color" content="#7c3aed">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+  <!-- App Styles -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="loading-screen">
+    <div class="loading-logo">💰</div>
+    <div class="loading-spinner animate-spin"></div>
+  </div>
+
+  <!-- Auth Screen -->
+  <div id="auth-screen" class="auth-container" style="display:none;">
+    <div class="auth-logo animate-slide-up">💰</div>
+    <h1 class="auth-title animate-slide-up">ClickVibe</h1>
+    <p class="auth-subtitle animate-slide-up delay-1">Earn money completing simple tasks</p>
+
+    <div class="auth-toggle glass-strong animate-slide-up delay-2">
+      <button class="auth-toggle-btn active" id="login-tab">
+        <i class="fas fa-right-to-bracket"></i> Login
+      </button>
+      <button class="auth-toggle-btn" id="register-tab">
+        <i class="fas fa-user-plus"></i> Register
+      </button>
+    </div>
+
+    <form class="auth-form animate-slide-up delay-3" id="auth-form">
+      <div class="input-group glass-strong" id="auth-name-field" style="display:none;">
+        <i class="fas fa-user"></i>
+        <input type="text" id="auth-name" placeholder="Full Name">
+      </div>
+      <div class="input-group glass-strong">
+        <i class="fas fa-envelope"></i>
+        <input type="email" id="auth-email" placeholder="Email Address" required>
+      </div>
+      <div class="input-group glass-strong">
+        <i class="fas fa-lock"></i>
+        <input type="password" id="auth-password" placeholder="Password" required minlength="6">
+      </div>
+      <div class="input-group glass-strong" id="auth-referral-field" style="display:none;">
+        <i class="fas fa-ticket"></i>
+        <input type="text" id="auth-referral" placeholder="Referral Code (optional)">
+      </div>
+      <button type="submit" class="auth-btn neu-btn" id="auth-submit-btn">
+        Sign In <i class="fas fa-arrow-right"></i>
+      </button>
+    </form>
+
+    <button class="demo-btn glass" id="demo-btn">✨ Try Demo Mode</button>
+
+    <p style="margin-top:24px;font-size:10px;color:rgba(156,163,175,0.6);text-align:center;">
+      By continuing, you agree to our Terms &amp; Privacy Policy
+    </p>
+  </div>
+
+  <!-- Main App -->
+  <div id="app-screen" style="display:none;">
+    <div class="app-container">
+      <div id="page-home"    class="page active"></div>
+      <div id="page-tasks"   class="page"></div>
+      <div id="page-refer"   class="page"></div>
+      <div id="page-wallet"  class="page"></div>
+      <div id="page-profile" class="page"></div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <div class="bottom-nav-inner glass-nav">
+        <button class="nav-item active" data-tab="home">
+          <i class="fas fa-house"></i>
+          <span>Home</span>
+        </button>
+        <button class="nav-item" data-tab="tasks">
+          <i class="fas fa-list-check"></i>
+          <span>Tasks</span>
+        </button>
+        <button class="nav-item" data-tab="refer">
+          <i class="fas fa-users"></i>
+          <span>Refer</span>
+        </button>
+        <button class="nav-item" data-tab="wallet">
+          <i class="fas fa-wallet"></i>
+          <span>Wallet</span>
+        </button>
+        <button class="nav-item" data-tab="profile">
+          <i class="fas fa-user"></i>
+          <span>Profile</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal-overlay" class="modal-overlay">
+    <div id="modal-content" class="modal-content"></div>
+  </div>
+
+  <!-- App Script -->
+  <script src="script.js"></script>
+</body>
+</html>

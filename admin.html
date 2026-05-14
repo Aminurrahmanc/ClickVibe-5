@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClickVibe Admin Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+  <style>
+    :root {
+      --accent: #7c3aed;
+      --earn:   #10b981;
+      --danger: #ef4444;
+      --warn:   #f59e0b;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: #f5f3ff;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .logo { display: flex; align-items: center; gap: 12px; }
+
+    .logo-icon {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--accent), #9333ea);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+
+    .logo-text { font-size: 20px; font-weight: 800; color: #1f2937; }
+
+    .logout-btn {
+      padding: 10px 16px; border-radius: 10px; border: none;
+      background: white; color: #6b7280; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; gap: 6px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .logout-btn:hover { background: #fef2f2; color: var(--danger); }
+
+    /* ── Nav Tabs ── */
+    .nav {
+      display: flex; gap: 8px; overflow-x: auto;
+      margin-bottom: 20px; padding-bottom: 4px;
+    }
+
+    .nav-btn {
+      padding: 10px 16px; border-radius: 10px; border: none;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      white-space: nowrap; transition: all 0.2s;
+    }
+
+    .nav-btn.active { background: var(--accent); color: white; }
+    .nav-btn:not(.active) { background: white; color: #6b7280; }
+    .nav-btn:not(.active):hover { background: #ede9fe; color: var(--accent); }
+
+    /* ── Stats ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: white; border-radius: 14px; padding: 16px;
+      text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .stat-value { font-size: 24px; font-weight: 800; color: #1f2937; }
+    .stat-label { font-size: 11px; color: #9ca3af; margin-top: 4px; }
+
+    /* ── Card ── */
+    .card {
+      background: white; border-radius: 16px; padding: 20px;
+      margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .card-title {
+      font-size: 14px; font-weight: 700; color: #1f2937;
+      margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+    }
+
+    /* ── Table ── */
+    .table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .table th, .table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #f3f4f6; }
+    .table th { font-weight: 600; color: #6b7280; background: #fafafa; }
+    .table tr:last-child td { border-bottom: none; }
+    .table tr:hover td { background: #faf5ff; }
+
+    /* ── Buttons ── */
+    .btn {
+      padding: 6px 12px; border-radius: 6px; border: none;
+      font-size: 10px; font-weight: 600; cursor: pointer;
+      margin-right: 4px; transition: opacity 0.2s;
+    }
+
+    .btn:hover { opacity: 0.8; }
+    .btn-approve  { background: rgba(16,185,129,0.12); color: var(--earn); }
+    .btn-reject   { background: rgba(239,68,68,0.10);  color: var(--danger); }
+    .btn-ban      { background: rgba(239,68,68,0.10);  color: var(--danger); }
+    .btn-unban    { background: rgba(16,185,129,0.12); color: var(--earn); }
+    .btn-primary  { background: var(--accent); color: white; padding: 10px 16px; font-size: 12px; border-radius: 8px; }
+    .btn-danger   { background: rgba(239,68,68,0.10); color: var(--danger); }
+    .btn-toggle   { background: rgba(124,58,237,0.10); color: var(--accent); }
+
+    /* ── Status Badges ── */
+    .status {
+      padding: 3px 8px; border-radius: 20px;
+      font-size: 10px; font-weight: 600; display: inline-block;
+    }
+
+    .status-pending  { background: rgba(124,58,237,0.1); color: var(--accent); }
+    .status-approved { background: rgba(16,185,129,0.12); color: var(--earn); }
+    .status-rejected { background: rgba(239,68,68,0.10); color: var(--danger); }
+
+    /* ── Forms ── */
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+
+    .form-group { margin-bottom: 12px; }
+
+    .form-label {
+      display: block; font-size: 11px; font-weight: 600;
+      color: #6b7280; margin-bottom: 4px;
+    }
+
+    .form-input, .form-select {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid #e5e7eb; font-size: 13px;
+      background: white; outline: none; font-family: inherit;
+    }
+
+    .form-input:focus, .form-select:focus { border-color: var(--accent); }
+
+    /* ── Sections ── */
+    .section        { display: none; }
+    .section.active { display: block; }
+
+    /* ── Login ── */
+    .login-container { max-width: 360px; margin: 80px auto; }
+
+    .login-card {
+      background: white; border-radius: 20px; padding: 32px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.06);
+    }
+
+    .login-logo {
+      width: 56px; height: 56px; border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent), #9333ea);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; margin: 0 auto 16px;
+    }
+
+    .login-title { font-size: 18px; font-weight: 700; text-align: center; color: #1f2937; margin-bottom: 24px; }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; top: 20px; right: 20px;
+      padding: 12px 16px; border-radius: 10px; color: white;
+      font-size: 12px; font-weight: 500; z-index: 9999;
+      animation: slideIn 0.3s ease; max-width: 300px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    }
+
+    .toast.success { background: var(--earn); }
+    .toast.error   { background: var(--danger); }
+    .toast.info    { background: var(--accent); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ── Empty ── */
+    .empty { padding: 40px; text-align: center; color: #9ca3af; font-size: 13px; }
+
+    /* ── Inline list items ── */
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 14px; background: #f9fafb; border-radius: 10px;
+      margin-bottom: 8px; font-size: 13px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      .table th, .table td { padding: 8px 6px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login Screen -->
+  <div id="login-screen" class="login-container">
+    <div class="login-card">
+      <div class="login-logo">💰</div>
+      <h1 class="login-title">Admin Login</h1>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" class="form-input" id="admin-email" placeholder="admin@clickvibe.app">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" class="form-input" id="admin-password" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary" style="width:100%;margin-top:8px;" onclick="adminLogin()">
+        <i class="fas fa-right-to-bracket"></i> Sign In
+      </button>
+    </div>
+  </div>
+
+  <!-- Admin Panel -->
+  <div id="admin-panel" class="container" style="display:none;">
+
+    <div class="header">
+      <div class="logo">
+        <div class="logo-icon">💰</div>
+        <span class="logo-text">ClickVibe Admin</span>
+      </div>
+      <button class="logout-btn" onclick="adminLogout()">
+        <i class="fas fa-right-from-bracket"></i> Logout
+      </button>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card"><div class="stat-value" id="stat-users">—</div><div class="stat-label">Total Users</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--accent)" id="stat-deposits">—</div><div class="stat-label">Pending Deposits</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--danger)" id="stat-withdrawals">—</div><div class="stat-label">Pending Withdrawals</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--earn)" id="stat-tasks">—</div><div class="stat-label">Total Tasks</div></div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav" id="admin-nav">
+      <button class="nav-btn active" onclick="showSection('deposits',   this)">💳 Deposits</button>
+      <button class="nav-btn"        onclick="showSection('withdrawals',this)">💸 Withdrawals</button>
+      <button class="nav-btn"        onclick="showSection('users',      this)">👥 Users</button>
+      <button class="nav-btn"        onclick="showSection('tasks',      this)">📋 Tasks</button>
+      <button class="nav-btn"        onclick="showSection('settings',   this)">⚙️ Settings</button>
+    </div>
+
+    <!-- Deposits -->
+    <div id="section-deposits" class="section active">
+      <div class="card">
+        <h3 class="card-title"><i class="fas fa-clock"></i> Pending Deposits</h3>
+        <div id="pending-deposits"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- Withdrawals -->
+    <div id="section-withdrawals" class="section">
+      <div class="card">
+        <h3 class="card-title"><i class="fas fa-clock"></i> Pending Withdrawals</h3>
+        <div id="pending-withdrawals"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- Users -->
+    <div id="section-users" class="section">
+      <div class="card">
+        <h3 class="card-title"><i class="fas fa-users"></i> All Users</h3>
+        <div id="users-list"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- Tasks -->
+    <div id="section-tasks" class="section">
+      <div class="card">
+        <h3 class="card-title"><i class="fas fa-plus-circle"></i> Create New Task</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Title</label>
+            <input type="text" class="form-input" id="task-title" placeholder="e.g. Watch Video Ad">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <input type="text" class="form-input" id="task-desc" placeholder="Short description">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <select class="form-select" id="task-category">
+              <option value="ads">🎬 Ads</option>
+              <option value="survey">📊 Survey</option>
+              <option value="social">📱 Social</option>
+              <option value="app_install">⬇️ App Install</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reward (coins)</label>
+            <input type="number" class="form-input" id="task-reward" placeholder="e.g. 25" min="1">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="createTask()">
+          <i class="fas fa-plus"></i> Create Task
+        </button>
+      </div>
+      <div class="card">
+        <h3 class="card-title"><i class="fas fa-list"></i> All Tasks</h3>
+        <div id="tasks-list"><div class="empty">Loading…</div></div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div id="section-settings" class="section">
+
+      <!-- Announcements -->
+      <div class="card">
+        <h3 class="card-title"><i class="fas fa-megaphone"></i> Announcements</h3>
+        <div style="display:flex;gap:10px;margin-bottom:12px;">
+          <input type="text" class="form-input" id="announcement-text" placeholder="New announcement…" style="flex:1;">
+          <button class="btn btn-primary" onclick="addAnnouncement()">Add</button>
+        </div>
+        <div id="announcements-list"></div>
+      </div>
+
+      <!-- Payment Methods -->
+      <div class="card">
+        <h3 class="card-title"><i class="fas fa-credit-card"></i> Payment Methods</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Name</label>
+            <input type="text" class="form-input" id="payment-name" placeholder="e.g. bKash">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Icon (emoji)</label>
+            <input type="text" class="form-input" id="payment-icon" placeholder="📱">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addPaymentMethod()">
+          <i class="fas fa-plus"></i> Add Method
+        </button>
+        <div id="payments-list" style="margin-top:16px;"></div>
+      </div>
+
+      <!-- Promo Codes -->
+      <div class="card">
+        <h3 class="card-title"><i class="fas fa-ticket"></i> Promo Codes</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Code</label>
+            <input type="text" class="form-input" id="promo-code" placeholder="WELCOME50" style="text-transform:uppercase;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reward (coins)</label>
+            <input type="number" class="form-input" id="promo-reward" placeholder="e.g. 50" min="1">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="addPromoCode()">
+          <i class="fas fa-plus"></i> Add Code
+        </button>
+        <div id="promos-list" style="margin-top:16px;"></div>
+      </div>
+
+    </div>
+  </div><!-- /admin-panel -->
+
+  <script>
+    // ============ FIREBASE CONFIG ============
+    // 🔴 Replace with your own Firebase project config
+    const firebaseConfig = {
+      apiKey:            "YOUR_API_KEY",
+      authDomain:        "YOUR_PROJECT.firebaseapp.com",
+      databaseURL:       "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+      projectId:         "YOUR_PROJECT",
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db   = firebase.database();
+
+    // 🔴 Add authorised admin email addresses here
+    const ADMIN_EMAILS = ['admin@clickvibe.app'];
+
+    // ============ AUTH ============
+    auth.onAuthStateChanged(user => {
+      if (user && ADMIN_EMAILS.includes(user.email)) {
+        showPanel();
+        loadAll();
+      } else {
+        showLogin();
+        if (user) {
+          auth.signOut();
+          showToast('Not authorised as admin', 'error');
+        }
+      }
+    });
+
+    function adminLogin() {
+      const email    = document.getElementById('admin-email').value.trim();
+      const password = document.getElementById('admin-password').value;
+      if (!email || !password) { showToast('Enter email and password', 'error'); return; }
+
+      auth.signInWithEmailAndPassword(email, password)
+        .catch(err => showToast(err.message, 'error'));
+    }
+
+    function adminLogout() {
+      auth.signOut();
+    }
+
+    function showLogin() {
+      document.getElementById('login-screen').style.display = 'block';
+      document.getElementById('admin-panel').style.display  = 'none';
+    }
+
+    function showPanel() {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('admin-panel').style.display  = 'block';
+    }
+
+    // ============ LOAD ALL DATA ============
+    function loadAll() {
+      loadStats();
+      listenDeposits();
+      listenWithdrawals();
+      listenUsers();
+      listenTasks();
+      listenAnnouncements();
+      listenPaymentMethods();
+      listenPromos();
+    }
+
+    // ============ STATS ============
+    async function loadStats() {
+      const [usersSnap, depSnap, wdSnap, tasksSnap] = await Promise.all([
+        db.ref('users').once('value'),
+        db.ref('pendingDeposits').once('value'),
+        db.ref('pendingWithdrawals').once('value'),
+        db.ref('tasks').once('value'),
+      ]);
+
+      const users       = usersSnap.exists() ? Object.keys(usersSnap.val()).length : 0;
+      const deposits    = depSnap.exists()   ? Object.values(depSnap.val()).filter(d => d.status === 'pending').length : 0;
+      const withdrawals = wdSnap.exists()    ? Object.values(wdSnap.val()).filter(w => w.status === 'pending').length : 0;
+      const tasks       = tasksSnap.exists() ? Object.keys(tasksSnap.val()).length : 0;
+
+      document.getElementById('stat-users').textContent       = users;
+      document.getElementById('stat-deposits').textContent    = deposits;
+      document.getElementById('stat-withdrawals').textContent = withdrawals;
+      document.getElementById('stat-tasks').textContent       = tasks;
+    }
+
+    // ============ DEPOSITS ============
+    function listenDeposits() {
+      db.ref('pendingDeposits').on('value', snap => {
+        const container = document.getElementById('pending-deposits');
+        if (!snap.exists()) { container.innerHTML = '<div class="empty">No pending deposits</div>'; return; }
+
+        const items = Object.entries(snap.val()).filter(([, v]) => v.status === 'pending');
+        if (items.length === 0) { container.innerHTML = '<div class="empty">No pending deposits</div>'; return; }
+
+        container.innerHTML = `
+          <div style="overflow-x:auto;">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>User</th><th>Amount</th><th>Method</th>
+                  <th>TxnID</th><th>Phone</th><th>Date</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${items.map(([key, d]) => `
+                  <tr>
+                    <td>${esc(d.email || d.uid)}</td>
+                    <td>৳${d.amount}</td>
+                    <td>${esc(d.method)}</td>
+                    <td style="font-family:monospace;font-size:11px;">${esc(d.txnId)}</td>
+                    <td>${esc(d.phone)}</td>
+                    <td>${new Date(d.createdAt).toLocaleDateString()}</td>
+                    <td>
+                      <button class="btn btn-approve" onclick="approveDeposit('${key}','${d.uid}',${d.amount})">✓ Approve</button>
+                      <button class="btn btn-reject"  onclick="rejectDeposit('${key}','${d.uid}')">✗ Reject</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        loadStats();
+      });
+    }
+
+    async function approveDeposit(key, uid, amount) {
+      const coinsToAdd = amount * 100; // 100 coins per BDT
+      await db.ref(`pendingDeposits/${key}`).update({ status: 'approved' });
+
+      const userSnap = await db.ref(`users/${uid}`).once('value');
+      if (userSnap.exists()) {
+        const u = userSnap.val();
+        await db.ref(`users/${uid}`).update({
+          coins:      (u.coins      || 0) + coinsToAdd,
+          totalCoins: (u.totalCoins || 0) + coinsToAdd,
+        });
+
+        // Update deposit history status inside user record
+        const history = (u.depositHistory || []).map(h =>
+          (h.txnId === undefined || h.status === 'pending') ? { ...h, status: 'approved' } : h
+        );
+        await db.ref(`users/${uid}/depositHistory`).set(history);
+      }
+      showToast('Deposit approved! ✅', 'success');
+      loadStats();
+    }
+
+    async function rejectDeposit(key, uid) {
+      await db.ref(`pendingDeposits/${key}`).update({ status: 'rejected' });
+
+      const userSnap = await db.ref(`users/${uid}`).once('value');
+      if (userSnap.exists()) {
+        const u = userSnap.val();
+        const history = (u.depositHistory || []).map(h =>
+          h.status === 'pending' ? { ...h, status: 'rejected' } : h
+        );
+        await db.ref(`users/${uid}/depositHistory`).set(history);
+      }
+      showToast('Deposit rejected', 'error');
+    }
+
+    // ============ WITHDRAWALS ============
+    function listenWithdrawals() {
+      db.ref('pendingWithdrawals').on('value', snap => {
+        const container = document.getElementById('pending-withdrawals');
+        if (!snap.exists()) { container.innerHTML = '<div class="empty">No pending withdrawals</div>'; return; }
+
+        const items = Object.entries(snap.val()).filter(([, v]) => v.status === 'pending');
+        if (items.length === 0) { container.innerHTML = '<div class="empty">No pending withdrawals</div>'; return; }
+
+        container.innerHTML = `
+          <div style="overflow-x:auto;">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>User</th><th>Amount</th><th>Coins</th>
+                  <th>Method</th><th>Phone</th><th>Date</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${items.map(([key, w]) => `
+                  <tr>
+                    <td>${esc(w.email || w.uid)}</td>
+                    <td>৳${w.amountBDT}</td>
+                    <td>${w.coinsDeducted}</td>
+                    <td>${esc(w.method)}</td>
+                    <td>${esc(w.phone)}</td>
+                    <td>${new Date(w.createdAt).toLocaleDateString()}</td>
+                    <td>
+                      <button class="btn btn-approve" onclick="approveWithdrawal('${key}','${w.uid}')">✓ Approve</button>
+                      <button class="btn btn-reject"  onclick="rejectWithdrawal('${key}','${w.uid}',${w.coinsDeducted})">✗ Reject</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        loadStats();
+      });
+    }
+
+    async function approveWithdrawal(key, uid) {
+      await db.ref(`pendingWithdrawals/${key}`).update({ status: 'approved' });
+
+      // Update history inside user record
+      const userSnap = await db.ref(`users/${uid}`).once('value');
+      if (userSnap.exists()) {
+        const u = userSnap.val();
+        const history = (u.withdrawHistory || []).map(h =>
+          h.status === 'pending' ? { ...h, status: 'approved' } : h
+        );
+        await db.ref(`users/${uid}/withdrawHistory`).set(history);
+      }
+      showToast('Withdrawal approved! ✅', 'success');
+      loadStats();
+    }
+
+    async function rejectWithdrawal(key, uid, coinsRefund) {
+      await db.ref(`pendingWithdrawals/${key}`).update({ status: 'rejected' });
+
+      // Refund coins
+      const userSnap = await db.ref(`users/${uid}`).once('value');
+      if (userSnap.exists()) {
+        const u = userSnap.val();
+        await db.ref(`users/${uid}/coins`).set((u.coins || 0) + coinsRefund);
+
+        const history = (u.withdrawHistory || []).map(h =>
+          h.status === 'pending' ? { ...h, status: 'rejected' } : h
+        );
+        await db.ref(`users/${uid}/withdrawHistory`).set(history);
+      }
+      showToast('Withdrawal rejected — coins refunded', 'error');
+    }
+
+    // ============ USERS ============
+    function listenUsers() {
+      db.ref('users').on('value', snap => {
+        const container = document.getElementById('users-list');
+        if (!snap.exists()) { container.innerHTML = '<div class="empty">No users</div>'; return; }
+
+        const users = Object.entries(snap.val());
+        container.innerHTML = `
+          <div style="overflow-x:auto;">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Name</th><th>Email</th><th>Coins</th>
+                  <th>Level</th><th>Tasks</th><th>Referrals</th><th>Status</th><th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${users.map(([uid, u]) => `
+                  <tr>
+                    <td>${esc(u.displayName || '—')}</td>
+                    <td style="font-size:11px;">${esc(u.email)}</td>
+                    <td>${(u.coins || 0).toLocaleString()}</td>
+                    <td>${u.level || 0}</td>
+                    <td>${u.totalTasks || 0}</td>
+                    <td>${u.totalReferrals || 0}</td>
+                    <td>
+                      <span class="status ${u.banned ? 'status-rejected' : 'status-approved'}">
+                        ${u.banned ? '🚫 Banned' : '✅ Active'}
+                      </span>
+                    </td>
+                    <td>
+                      <button class="btn ${u.banned ? 'btn-unban' : 'btn-ban'}" onclick="toggleBan('${uid}', ${!u.banned})">
+                        ${u.banned ? 'Unban' : 'Ban'}
+                      </button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      });
+    }
+
+    async function toggleBan(uid, ban) {
+      await db.ref(`users/${uid}/banned`).set(ban);
+      showToast(ban ? 'User banned 🚫' : 'User unbanned ✅', ban ? 'error' : 'success');
+    }
+
+    // ============ TASKS ============
+    function listenTasks() {
+      db.ref('tasks').on('value', snap => {
+        const container = document.getElementById('tasks-list');
+        if (!snap.exists()) { container.innerHTML = '<div class="empty">No tasks yet</div>'; return; }
+
+        const taskList = Object.entries(snap.val());
+        container.innerHTML = `
+          <div style="overflow-x:auto;">
+            <table class="table">
+              <thead>
+                <tr><th>Title</th><th>Category</th><th>Reward</th><th>Status</th><th>Actions</th></tr>
+              </thead>
+              <tbody>
+                ${taskList.map(([id, t]) => `
+                  <tr>
+                    <td>${esc(t.title)}</td>
+                    <td>${esc(t.category)}</td>
+                    <td>${t.reward} coins</td>
+                    <td>
+                      <span class="status ${t.active ? 'status-approved' : 'status-rejected'}">
+                        ${t.active ? '✅ Active' : '❌ Disabled'}
+                      </span>
+                    </td>
+                    <td>
+                      <button class="btn btn-toggle" onclick="toggleTask('${id}', ${!t.active})">
+                        ${t.active ? 'Disable' : 'Enable'}
+                      </button>
+                      <button class="btn btn-reject" onclick="deleteTask('${id}')">Delete</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        loadStats();
+      });
+    }
+
+    function createTask() {
+      const title    = document.getElementById('task-title').value.trim();
+      const desc     = document.getElementById('task-desc').value.trim();
+      const category = document.getElementById('task-category').value;
+      const reward   = parseInt(document.getElementById('task-reward').value);
+
+      if (!title)           { showToast('Enter task title', 'error'); return; }
+      if (!desc)            { showToast('Enter task description', 'error'); return; }
+      if (!reward || reward < 1) { showToast('Enter valid reward', 'error'); return; }
+
+      const task = { title, description: desc, category, reward, active: true, createdAt: Date.now() };
+      db.ref('tasks').push(task).then(() => {
+        document.getElementById('task-title').value  = '';
+        document.getElementById('task-desc').value   = '';
+        document.getElementById('task-reward').value = '';
+        showToast('Task created! ✅', 'success');
+      }).catch(err => showToast(err.message, 'error'));
+    }
+
+    async function toggleTask(id, active) {
+      await db.ref(`tasks/${id}/active`).set(active);
+      showToast(active ? 'Task enabled' : 'Task disabled', 'info');
+    }
+
+    async function deleteTask(id) {
+      if (!confirm('Delete this task permanently?')) return;
+      await db.ref(`tasks/${id}`).remove();
+      showToast('Task deleted', 'error');
+      loadStats();
+    }
+
+    // ============ ANNOUNCEMENTS ============
+    function listenAnnouncements() {
+      db.ref('settings/announcements').on('value', snap => {
+        const container = document.getElementById('announcements-list');
+        if (!snap.exists()) { container.innerHTML = '<div class="empty">No announcements</div>'; return; }
+        container.innerHTML = Object.entries(snap.val()).map(([id, text]) => `
+          <div class="list-item">
+            <span>${esc(text)}</span>
+            <button class="btn btn-reject" onclick="deleteAnnouncement('${id}')">✕</button>
+          </div>
+        `).join('');
+      });
+    }
+
+    function addAnnouncement() {
+      const text = document.getElementById('announcement-text').value.trim();
+      if (!text) { showToast('Enter announcement text', 'error'); return; }
+      db.ref('settings/announcements').push(text).then(() => {
+        document.getElementById('announcement-text').value = '';
+        showToast('Announcement added! 📢', 'success');
+      });
+    }
+
+    async function deleteAnnouncement(id) {
+      await db.ref(`settings/announcements/${id}`).remove();
+    }
+
+    // ============ PAYMENT METHODS ============
+    function listenPaymentMethods() {
+      db.ref('settings/paymentMethods').on('value', snap => {
+        const container = document.getElementById('payments-list');
+        if (!snap.exists()) { container.innerHTML = '<div class="empty">No payment methods</div>'; return; }
+        container.innerHTML = Object.entries(snap.val()).map(([id, m]) => `
+          <div class="list-item">
+            <span>${esc(m.icon || '💳')} ${esc(m.name)}</span>
+            <button class="btn btn-reject" onclick="deletePaymentMethod('${id}')">✕</button>
+          </div>
+        `).join('');
+      });
+    }
+
+    function addPaymentMethod() {
+      const name = document.getElementById('payment-name').value.trim();
+      const icon = document.getElementById('payment-icon').value.trim() || '💳';
+      if (!name) { showToast('Enter method name', 'error'); return; }
+      db.ref('settings/paymentMethods').push({ name, icon }).then(() => {
+        document.getElementById('payment-name').value = '';
+        document.getElementById('payment-icon').value = '';
+        showToast('Payment method added! ✅', 'success');
+      });
+    }
+
+    async function deletePaymentMethod(id) {
+      await db.ref(`settings/paymentMethods/${id}`).remove();
+    }
+
+    // ============ PROMO CODES ============
+    function listenPromos() {
+      db.ref('settings/promoCodes').on('value', snap => {
+        const container = document.getElementById('promos-list');
+        if (!snap.exists()) { container.innerHTML = '<div class="empty">No promo codes</div>'; return; }
+        container.innerHTML = Object.entries(snap.val()).map(([id, p]) => `
+          <div class="list-item">
+            <span style="font-weight:700;font-family:monospace;">${esc(p.code)}</span>
+            <span style="color:var(--earn);font-weight:700;">+${p.reward} coins</span>
+            <button class="btn btn-reject" onclick="deletePromo('${id}')">✕</button>
+          </div>
+        `).join('');
+      });
+    }
+
+    function addPromoCode() {
+      const code   = document.getElementById('promo-code').value.trim().toUpperCase();
+      const reward = parseInt(document.getElementById('promo-reward').value);
+      if (!code)             { showToast('Enter promo code', 'error'); return; }
+      if (!reward || reward < 1) { showToast('Enter valid reward', 'error'); return; }
+      db.ref('settings/promoCodes').push({ code, reward }).then(() => {
+        document.getElementById('promo-code').value   = '';
+        document.getElementById('promo-reward').value = '';
+        showToast(`Promo code ${code} added! ✅`, 'success');
+      });
+    }
+
+    async function deletePromo(id) {
+      await db.ref(`settings/promoCodes/${id}`).remove();
+    }
+
+    // ============ NAVIGATION ============
+    // BUG FIX: pass button reference instead of relying on global `event`
+    function showSection(sectionName, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(`section-${sectionName}`).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    // ============ TOAST ============
+    function showToast(message, type = 'info') {
+      const existing = document.querySelector('.toast');
+      if (existing) existing.remove();
+
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      document.body.appendChild(toast);
+      setTimeout(() => { if (toast.parentElement) toast.remove(); }, 3000);
+    }
+
+    // ============ UTILITY ============
+    function esc(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Allow pressing Enter in login fields
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && document.getElementById('login-screen').style.display !== 'none') {
+        adminLogin();
+      }
+    });
+  </script>
+</body>
+</html>
